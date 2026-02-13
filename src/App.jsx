@@ -1,94 +1,90 @@
+import "./App.css";
+import EmptyList from "./components/EmptyList";
+import TodoList from "./components/TodoList";
+import TodoForm from "./components/forms/TodoForm";
+import Header from "./components/Header";
+import Filters from "./components/filters";
+import { useEffect, useState } from "react";
+
 function App() {
-  const filter = "all";
-  const filteredTodos = [];
+  // let filter = "all";
+  const [filter, setFilter] = useState("all");
+  const [todos, setTodos] = useState(() => {
+    try {
+      const saved = localStorage.getItem("todos");
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [filteredTodos, setFilteredTodos] = useState(todos);
+
+  function handleChangeFilter(flt) {
+    setFilter(flt);
+  }
+
+  function deleteTodo(id) {
+    setTodos((prev) => prev.filter((todo) => todo.id !== id));
+    filteredTodos((prev) => prev.filter((todo) => todo.id !== id));
+  }
+
+  const activeTodos = todos?.filter((doto) => !doto.completed);
+  const completedTodos = todos?.filter((doto) => doto.completed);
+
+  function addTodo(newTodo) {
+    function addNew(prev) {
+      return [...prev, newTodo];
+    }
+
+    setTodos(addNew);
+
+    if (filter !== "completed") setFilteredTodos(addNew);
+  }
+
+  function filterActiveTods() {
+    setFilteredTodos(activeTodos);
+  }
+
+  function filterCompletedTodos() {
+    setFilteredTodos(completedTodos);
+  }
+
+  function getBackAllTodos() {
+    setFilteredTodos(todos);
+  }
+
+  useEffect(() => {
+    localStorage.setItem("todos", JSON.stringify(todos));
+  }, [todos]);
 
   return (
     <main className="container">
-      <header className="header">
-        <h1 className="title">Tasks</h1>
-        <p className="subtitle">Daily Log</p>
-        <div className="stats">
-          <div className="stat">
-            <span className="stat-label">Total</span>
-            <span className="stat-value">0</span>
-          </div>
-          <div className="stat">
-            <span className="stat-label">Active</span>
-            <span className="stat-value">0</span>
-          </div>
-          <div className="stat">
-            <span className="stat-label">Done</span>
-            <span className="stat-value">0</span>
-          </div>
-        </div>
-      </header>
+      <Header
+        total={todos?.length}
+        completed={completedTodos?.length}
+        active={activeTodos?.length}
+      />
 
       <div className="input-section">
-        <form className="input-form">
-          <div className="input-wrapper">
-            <input
-              type="text"
-              className="todo-input"
-              placeholder="Add a new task..."
-              value={""}
-            />
-          </div>
-        </form>
+        <TodoForm filter={filter} addTodo={addTodo} />
       </div>
 
-      <div className="filters">
-        <button className={`filter-btn ${filter ? "active" : ""}`}>All</button>
-        <button className={`filter-btn ${filter ? "active" : ""}`}>
-          Active
-        </button>
-        <button className={`filter-btn ${filter ? "active" : ""}`}>
-          Completed
-        </button>
-      </div>
+      <Filters
+        filter={filter}
+        handleChangeFilter={handleChangeFilter}
+        filterActiveTods={filterActiveTods}
+        filterCompletedTodos={filterCompletedTodos}
+        getBackAllTodos={getBackAllTodos}
+      />
 
       {filteredTodos.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-icon">—</div>
-          <p className="empty-text">
-            {filter === "completed"
-              ? "No completed tasks yet"
-              : filter === "active"
-                ? "No active tasks"
-                : "No tasks yet. Start by adding one above."}
-          </p>
-        </div>
+        <EmptyList filter={filter} />
       ) : (
-        <div className="todos-list">
-          {filteredTodos.map((todo) => (
-            <div
-              key={todo.id}
-              className={`todo-item ${todo.completed ? "completed" : ""}`}
-            >
-              <label className="checkbox-wrapper">
-                <input
-                  type="checkbox"
-                  className="checkbox"
-                  checked={todo.completed}
-                />
-                <span className="checkmark"></span>
-              </label>
-              <div className="todo-content">
-                <div className="todo-text">{todo.text}</div>
-                <div className="todo-date">
-                  {new Date(todo.createdAt).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-                </div>
-              </div>
-              <button className="delete-btn" aria-label="Delete task">
-                ×
-              </button>
-            </div>
-          ))}
-        </div>
+        <TodoList
+          todos={filteredTodos}
+          deleteTodo={deleteTodo}
+          setTodos={setTodos}
+        />
       )}
     </main>
   );
